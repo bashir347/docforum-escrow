@@ -93,7 +93,7 @@ export DOCFORUM_START_LEDGER=<deployment ledger>
 
 Use the quickstart's RPC path if yours differs (some versions expose
 `/soroban/rpc`). Point `DOCFORUM_ESCROW_CONTRACT_ID` at the contract deployed
-to that quickstart — `scripts/deploy --dry-run` records one locally without
+to that quickstart. `scripts/deploy --dry-run` records one locally without
 touching tracked files. No source edit is needed to switch networks.
 
 ### Mainnet guard
@@ -112,7 +112,8 @@ Do not point this project at mainnet before the repository's security review.
 ## GraphQL entities
 
 `Escrow` contains the latest state. `EscrowEvent` retains each state transition
-with its transaction hash and ledger.
+with its transaction hash and ledger. `Contribution` keeps one record per
+contributor of a pooled escrow.
 
 Lifecycle snapshots include the complete current escrow record, including the
 releaser set, quorum threshold, callback/acceptance flags and acceptance
@@ -133,6 +134,26 @@ than that ledger (a replay or an out-of-order delivery) is recorded in
 created before the indexer's start ledger have no stored record, so they are
 skipped rather than creating a partial one: set the start ledger no later than
 the contract deployment.
+
+### Pooled escrows: `Contribution`
+
+The escrow's `amount` is only the pool total, so who funded it is kept
+separately: one `Contribution` per contributing address, keyed
+`<escrowId>-<contributor>`, with `escrowId` and `contributor` indexed so a pool
+page can list its contributors and an address can find its own record
+(`getByEscrowId` / `getByContributor`) without a `get_contribution` call per
+address.
+
+| Topic | Effect on the record |
+|---|---|
+| `contrib` | `amount` increases by the event's delta (the payload carries the amount this payer added, not the pool total) |
+| `claimed` | `refunded` becomes `true` |
+
+A `Contribution` is only written for an escrow the indexer already has, so the
+same start-ledger skip applies. It follows the escrow's ordering guard
+(`updatedLedger`: an older event never moves a record a newer one already
+applied) and also stores the `lastEventId` it folded in, so an exactly replayed
+event is a no-op instead of double-counting the contribution.
 
 ## Tests
 
