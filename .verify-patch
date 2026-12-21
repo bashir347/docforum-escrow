@@ -1,0 +1,11 @@
+--- a/indexer/README.md
++++ b/indexer/README.md
+@@ -93,7 +93,7 @@
+ 
+ Use the quickstart's RPC path if yours differs (some versions expose
+ `/soroban/rpc`). Point `DOCFORUM_ESCROW_CONTRACT_ID` at the contract deployed
+-to that quickstart. `scripts/deploy --dry-run` records one locally without
++to that quickstart — `scripts/deploy --dry-run` records one locally without
+ touching tracked files. No source edit is needed to switch networks.
+ 
+ ### Mainnet guard
